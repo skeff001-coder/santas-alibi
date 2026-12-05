@@ -30,7 +30,7 @@ export default function ProModal({ visible, onClose, onUnlocked }: Props) {
       .catch(() => setPkg(null));
   }, [visible]);
 
-  const price = pkg?.product.priceString ?? '£2.99';
+  const price = pkg?.product.priceString ?? '£0.99';
 
   const onBuy = async () => {
     setBusy(true);

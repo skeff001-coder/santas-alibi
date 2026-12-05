@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -7,7 +8,8 @@ import AlibiScreen from './src/screens/AlibiScreen';
 import BootPrintScreen from './src/screens/BootPrintScreen';
 import ProModal from './src/components/ProModal';
 import Snow from './src/components/Snow';
-import { initPurchases } from './src/purchases';
+import IntroModal from './src/components/IntroModal';
+import { buyTip, getTipProduct, initPurchases } from './src/purchases';
 import { colors } from './src/theme';
 
 type Tab = 'alibi' | 'evidence';
@@ -16,6 +18,34 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('alibi');
   const [isPro, setIsPro] = useState(false);
   const [showPro, setShowPro] = useState(false);
+  const [showIntro, setShowIntro] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem('intro_seen')
+      .then((v) => {
+        if (!v) setShowIntro(true);
+      })
+      .catch(() => {});
+  }, []);
+
+  const closeIntro = () => {
+    setShowIntro(false);
+    AsyncStorage.setItem('intro_seen', '1').catch(() => {});
+  };
+
+  const onTip = async () => {
+    try {
+      const product = await getTipProduct();
+      if (!product) {
+        Alert.alert('Thank you!', 'Santa appreciates the thought. The mince pie jar is not available right now.');
+        return;
+      }
+      const ok = await buyTip(product);
+      if (ok) Alert.alert('Thank you! 🥧', 'Santa has eaten the mince pie. Merry Christmas!');
+    } catch (e) {
+      Alert.alert('Could not complete', 'Please try again in a moment.');
+    }
+  };
 
   useEffect(() => {
     initPurchases()
@@ -41,8 +71,11 @@ export default function App() {
           <TabButton label="Alibi" emoji="🔔" active={tab === 'alibi'} onPress={() => setTab('alibi')} />
           <TabButton label="Boot Print" emoji="👣" active={tab === 'evidence'} onPress={() => setTab('evidence')} />
           {!isPro && <TabButton label="Pro" emoji="⭐️" active={false} onPress={() => setShowPro(true)} />}
+          <TabButton label="Mince pie" emoji="🥧" active={false} onPress={onTip} />
         </View>
       </SafeAreaView>
+
+      <IntroModal visible={showIntro} onClose={closeIntro} />
 
       <ProModal
         visible={showPro}
